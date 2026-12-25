@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ja">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#554279"><title>ノクチル FP3級 実技ドリル</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><div class="brand"><span class="logo">FP</span><div><h1>ノクチル FP3級</h1><p>実技ドリル</p></div></div><nav><button data-view="home" class="nav active">演習</button><button data-view="history" class="nav">学習記録</button><button data-view="settings" class="nav">設定</button></nav><div class="status"><span class="dot"></span> 端末内保存</div></header>
+<main>
+<section id="home" class="view"></section>
+<section id="history" class="view" hidden></section>
+<section id="settings" class="view" hidden></section>
+<section id="practice" class="view" hidden>
+ <div class="practice-top"><button id="pause" class="secondary">← 中断</button><div id="progressLabel"></div><div class="progress"><div id="progressFill"></div></div><span id="liveScore"></span></div>
+ <div class="practice-grid">
+  <aside class="panel question-nav"><h3>問題一覧</h3><div id="questionMap"></div><p class="muted tiny">正解・不正解・未回答を表示</p><button id="finish" class="secondary full">採点結果を見る</button></aside>
+  <article id="questionPanel" class="panel question"></article>
+  <aside id="calc" class="panel calculator" tabindex="0" aria-label="電卓。キーボード入力対応">
+   <div class="calc-head"><div><b>計算用電卓</b><span class="muted tiny">％キーなし</span></div><button id="calcToggle" class="secondary small" aria-expanded="true">折りたたむ</button></div>
+   <div id="calcBody"><div class="sizebar">サイズ <button data-size="s">小</button><button data-size="m" class="selected">中</button><button data-size="l">大</button></div>
+   <div class="display"><div id="calcExpression"></div><output id="calcDisplay">0</output></div>
+   <div class="calc-grid" id="calcKeys"></div><p class="tiny muted">電卓をクリックするとテンキー・キーボードで操作できます。Escで解除。</p><p class="tiny muted">例：2％＝0.02 ／ 2％増加後は ×1.02</p></div>
+  </aside>
+ </div>
+</section>
+<section id="results" class="view" hidden></section>
+</main>
+<footer>ノクチル実技ドリル v2.1.1　·　学習用オリジナル問題　·　公式試験とは別の補助教材</footer>
+<script src="questions.js"></script><script src="characters.js"></script><script src="app.js"></script>
+</body></html>
