@@ -165,15 +165,17 @@ function start(mode,group){if(session&&!confirm('中断中の演習を破棄し�
  let seen=new Set(),questions=templates.map(t=>{let x;for(let k=0;k<40;k++){x=generate(t);let sig=x.stem+x.data+JSON.stringify(x.visual||null)+String(x.ans);if(!seen.has(sig)){seen.add(sig);break}}return x});
  session={mode,group,questions,answers:Array(LIMIT).fill(null),drafts:Array(LIMIT).fill(null),index:0,started:Date.now()};save();resetCalc();setView('practice');
 }
+// Clear calculations only when moving to a different question, not when revealing an answer.
+function goToQuestion(index){if(!session||index===session.index)return;session.index=index;resetCalc();save();renderQuestion()}
 function renderQuestion(){if(!session){setView('home');return}let i=session.index,q=session.questions[i],a=session.answers[i],draft=getDraft(i),done=session.answers.filter(a=>a!==null).length,correct=session.answers.filter(a=>a&&a.correct).length;
  $('progressLabel').textContent='第 '+(i+1)+' / '+LIMIT+' 問';$('progressFill').style.width=done/LIMIT*100+'%';$('liveScore').textContent='回答 '+done+'/'+LIMIT+'　正解 '+correct;
  $('questionMap').innerHTML=session.questions.map((_,j)=>{let a=session.answers[j],c=confidenceInfo(a?.confidence);return '<button class="qnum '+(j===i?'now ':'')+(a?(a.correct?'good':'bad'):'')+(c?' confidence-'+c.id:'')+'" data-index="'+j+'" title="'+(a?(a.correct?'正解':'不正解')+(c?'・'+c.label:''):'未回答')+'">'+(j+1)+'</button>'}).join('');
- $('questionMap').querySelectorAll('button').forEach(b=>b.onclick=()=>{session.index=Number(b.dataset.index);save();renderQuestion()});
+ $('questionMap').querySelectorAll('button').forEach(b=>b.onclick=()=>goToQuestion(Number(b.dataset.index)));
  $('questionPanel').innerHTML='<span class="tag">'+GROUPS[q.group]+(a?' ／ '+esc(q.name):'')+'</span><div class="stem">'+esc(softenProblem(q.stem))+'</div>'+renderVisual(q.visual)+safeData(q.data)+'<div class="options">'+q.options.map((v,j)=>'<button class="option '+(a?(v===q.ans?'correct':v===a.value?'wrong':''):draft===j?'selected':'')+'" data-opt="'+j+'" aria-pressed="'+(a?v===a.value:draft===j)+'" '+(a?'disabled':'')+'><span class="index">'+(j+1)+'</span><span>'+ansText(v,q.unit)+'</span></button>').join('')+'</div>'+(a?'<div class="detailbox"><div class="answer-heading"><h3 class="'+(a.correct?'good-text':'bad-text')+'">'+(a.correct?'○ 正解！':'× 不正解')+'　答え：'+ansText(q.ans,q.unit)+'</h3>'+confidenceBadge(a)+'</div>'+(a.correct&&needsReview(a)?'<p class="review-note">正解ですが、自信がなかったので苦手優先演習にも入ります。</p>':'')+explanation(q)+'</div>'+messageCard(CHARACTERS[a.character??0]||CHARACTERS[0],a.correct?'correct':'wrong',a.messageIndex??0):confidencePicker(draft))+'<div class="row"><button id="prev" class="secondary" '+(i===0?'disabled':'')+'>← 前へ</button><span class="spacer"></span><button class="secondary" id="skip" '+(a?'hidden':'')+'>後で解く</button><button id="next" class="primary">'+(i===LIMIT-1?'結果へ':'次の問題 →')+'</button></div>';
  $('questionPanel').querySelectorAll('[data-opt]').forEach(b=>b.onclick=()=>{if(selectDraft(i,Number(b.dataset.opt)))renderQuestion()});
  $('questionPanel').querySelectorAll('[data-confidence]').forEach(b=>b.onclick=()=>{if(finalizeAnswer(i,b.dataset.confidence))renderQuestion()});
- $('prev').onclick=()=>{if(i>0){session.index--;save();renderQuestion()}};
- function next(){if(i<LIMIT-1){session.index++;save();renderQuestion()}else if(done<LIMIT){let j=session.answers.findIndex(a=>a===null);if(confirm('未回答が'+(LIMIT-done)+'問あります。未回答の問題に戻りますか？')){session.index=j;save();renderQuestion()}else complete()}else complete()}
+ $('prev').onclick=()=>{if(i>0)goToQuestion(i-1)};
+ function next(){if(i<LIMIT-1){goToQuestion(i+1)}else if(done<LIMIT){let j=session.answers.findIndex(a=>a===null);if(confirm('未回答が'+(LIMIT-done)+'問あります。未回答の問題に戻りますか？')){goToQuestion(j)}else complete()}else complete()}
  $('next').onclick=next;$('skip').onclick=next;
 }
 function complete(){let unanswered=session.answers.filter(a=>a===null).length;if(unanswered&&!confirm('未回答'+unanswered+'問を不正解として採点しますか？'))return;
