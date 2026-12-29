@@ -1,4 +1,4 @@
-ノクチル FP3級 実技ドリル v2.2.1
+ノクチル FP3級 実技ドリル v2.3
 ================================
 
 ■ Mac / PC で使う
@@ -31,7 +31,7 @@ HTTPSまたはlocalhostで配信するとService Workerが使えます。
 
 ■ 演習
 ・総合モードは毎回20問（ライフ3・リスク2・金融4・税5・不動産3・相続3）。
-・43種類の基本パターンから出題、数値や選択肢は自動生成（保険の判断問題は事例を抽選）。
+・46種類の基本パターンから出題、数値や選択肢は自動生成（保険の判断問題は事例を抽選）。
 ・総合と苦手優先では資料問題を5問以上、家系図を2問以上含めます。
 ・資料・家系図モードでは資料14問・家系図6問を出題します。
 ・分野別・苦手優先（過去の誤答率を使った重み付き抽選）も20問。
@@ -40,6 +40,7 @@ HTTPSまたはlocalhostで配信するとService Workerが使えます。
 ・株価指標20問ではPER（株価収益率）、PBR（株価純資産倍率）、配当利回り、配当性向を演習。資料の式の正誤判定も出題。
 ・建ぺい率・容積率・セットバックの問題は、敷地と前面道路の模式図で条件を表示。
 ・新しく生成する問題はすべて手順・代入・途中式を表示。過去の履歴や中断中の問題は元の解説を表示します。
+・資料問題に居住用財産の譲渡所得、同区分の生命保険料控除（新旧契約）、遺族年金・中高齢寡婦加算（加入歴の図）を追加。
 ・中断と再開、未回答一覧、解き直しリスト、学習記録。
 ・学習目標ライン70％は本人の練習用目安。実際の合格判定ではありません。
 ・正答率の推移と分野別の棒グラフ・レーダーチャート（成績・学習記録）。未回答を含めて確定した場合は不正解として記録します。
@@ -79,8 +80,15 @@ HTTPSまたはlocalhostで配信するとService Workerが使えます。
 国税庁：貸家建付地 https://www.nta.go.jp/taxes/shiraberu/taxanswer/hyoka/4614.htm
 国税庁：公的年金等 https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1500.htm
 
+国税庁：長期・短期譲渡所得 https://www.nta.go.jp/taxes/shiraberu/taxanswer/joto/3208.htm / https://www.nta.go.jp/taxes/shiraberu/taxanswer/joto/3211.htm
+国税庁：居住用財産の特例 https://www.nta.go.jp/taxes/shiraberu/taxanswer/joto/3302.htm
+国税庁：生命保険料控除 https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1140.htm
+日本年金機構：遺族基礎年金 https://www.nenkin.go.jp/service/jukyu/seido/izokunenkin/jukyu-yoken/20150401-04.html
+日本年金機構：遺族厚生年金 https://www.nenkin.go.jp/service/jukyu/seido/izokunenkin/jukyu-yoken/20150424.html
+日本年金機構：死亡一時金 https://www.nenkin.go.jp/service/jukyu/seido/sonota-kyufu/1go-dokuji/20140422-01.html
+
 ■ 検査状況
-JavaScript構文、43種×1,000件のランダム問題生成（選択肢3件、重複なし、
+JavaScript構文、46種×1,000件のランダム問題生成（選択肢3件、重複なし、
 正解の存在、有限値・非負値）、20問編成、電卓、成績集計、再開を
 ローカルのロジックテストで確認しました。
 総合・苦手優先100セット、資料モード、家系図の再表示、4人の結果メッセージ、

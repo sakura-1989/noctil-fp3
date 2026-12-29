@@ -94,7 +94,13 @@ function renderLot(v){
  g+='</svg>';
  return '<figure class="lot-figure"><figcaption>敷地・前面道路の図</figcaption><div class="lot-scroll">'+g+'</div><p class="muted tiny lot-caption">模式図（縮尺は一定ではありません）</p></figure>';
 }
+function renderPensionTimeline(v){
+ const j=v.joinAge,a=v.husbandAge;
+ if(!Number.isInteger(j)||j<21||j>22||!Number.isInteger(a)||a<30||a>64)return '';
+ return '<figure class="lot-figure"><figcaption>夫の公的年金加入歴（模式図）</figcaption><div class="lot-scroll"><svg class="lot-svg" viewBox="0 0 700 132" role="img" aria-label="20歳から'+j+'歳まで国民年金第1号、'+j+'歳から'+a+'歳まで厚生年金保険"><rect class="lot-road" x="42" y="22" width="186" height="59" rx="5"/><rect class="lot-land" x="228" y="22" width="430" height="59" rx="5"/><text x="135" y="45" text-anchor="middle">国民年金 第1号</text><text class="lot-small" x="135" y="65" text-anchor="middle">（保険料納付済み）</text><text class="lot-measure" x="443" y="56" text-anchor="middle">厚生年金保険に加入</text><g class="lot-dim"><line x1="42" y1="82" x2="42" y2="94"/><line x1="228" y1="82" x2="228" y2="94"/><line x1="658" y1="82" x2="658" y2="94"/></g><text x="42" y="111" text-anchor="middle">20歳</text><text x="228" y="111" text-anchor="middle">'+j+'歳</text><text x="658" y="111" text-anchor="middle">'+a+'歳</text><text class="lot-small" x="658" y="125" text-anchor="middle">死亡時</text></svg></div></figure>';
+}
 function renderVisual(v){
+ if(v?.kind==='pensionTimeline')return renderPensionTimeline(v);
  if(v?.kind==='lot')return renderLot(v);
  if(!v||v.kind!=='family'||!Array.isArray(v.nodes)||!Array.isArray(v.edges)||v.nodes.length>18||v.edges.length>40)return '';
  const num=(x,min,max)=>Number.isFinite(x)&&x>=min&&x<=max,valid=(x,y)=>num(x,0,720)&&num(y,0,340);

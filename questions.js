@@ -229,6 +229,66 @@ add('familySibling',5,'家系図：兄弟姉妹と甥・姪',()=>{
  [N(270,35,'父','先に死亡'),N(450,35,'母','先に死亡'),N(80,145,'姉'),N(230,145,'Aさん','被相続人'),N(390,145,'配偶者'),N(570,145,'弟','先に死亡'),N(490,255,'甥B'),N(650,255,'姪C')],
  E([326,35,394,35],[360,35,360,87],[80,87,570,87],[80,87,80,119],[230,87,230,119],[570,87,570,119],[286,145,334,145],[570,171,570,203],[490,203,650,203],[490,203,490,229],[650,203,650,229]),288);
 });
+// New original document-reading drills: transfer income, same-category insurance premiums,
+// and public survivor pension eligibility. Figures and dates are generated for each question.
+add('docHomeTransfer',4,'資料：居住用財産の譲渡所得',()=>{
+ const short=!!R(0,1),saleYear=2026,buyYear=short?2021:R(2018,2020),buyMonth=R(2,6),buyDay=R(1,28),saleMonth=R(8,12),saleDay=R(1,28);
+ const cost=R(36,68)*100,gain=R(32,49)*100,price=cost+gain,taxable=gain-3000,rate=short?30:15,tax=taxable*rate/100;
+ const buy=buyYear+'年'+buyMonth+'月'+buyDay+'日',sale=saleYear+'年'+saleMonth+'月'+saleDay+'日';
+ const formula=r=>'（'+fmt(price)+'－'+fmt(cost)+'－3,000）×'+r+'％＝'+fmt(taxable*r/100)+'万円';
+ const answer=formula(rate),wrong=formula(short?15:30),wrongOrder='（'+fmt(price)+'－'+fmt(cost)+'）×'+P([15,30])+'％－3,000≦0　∴0万円';
+ const years=saleYear-buyYear-1;
+ const steps=[
+  '判定日は売却日ではなく、売却年の1月1日（'+saleYear+'年1月1日）です。',
+  '取得日は'+buy+'。判定日には満'+years+'年経過しているため、5年'+(short?'以下の短期譲渡所得（売却日には5年を超えていても短期です）。':'超の長期譲渡所得です。'),
+  '資料から、所得税率は'+rate+'％。小数にすると'+fmt(rate/100)+'です。',
+  '譲渡による利益＝譲渡価額－（取得費＋譲渡費用）：'+fmt(price)+'－'+fmt(cost)+'＝'+fmt(gain)+'万円。',
+  '3,000万円特別控除は税額ではなく、利益から引きます：'+fmt(gain)+'－3,000＝'+fmt(taxable)+'万円。',
+  '課税譲渡所得に税率を掛ける：'+fmt(taxable)+'×'+fmt(rate/100)+'＝'+fmt(tax)+'万円。'
+ ];
+ return {stem:'Aさんが購入して住んでいた土地付き住宅を第三者に売却しました。資料に基づき、譲渡に係る所得税額の計算として正しいものを選んでみましょう。3,000万円の特別控除の要件を満たすものとし、軽減税率・その他の特例・住民税・復興特別所得税は考えません。選択肢の金額は万円単位です。',ans:answer,unit:'',steps,why:steps.join('\n'),options:shuffle([answer,wrong,wrongOrder]),data:doc('住宅の売却に関する資料',table([['住宅の取得日',buy],['住宅の売却日',sale],['譲渡価額',fmt(price)+'万円'],['取得費（減価償却反映済み）と譲渡費用の合計',fmt(cost)+'万円']]))+doc('土地・建物の譲渡に係る所得税率',table([['長期譲渡所得','15％'],['短期譲渡所得','30％']],['区分','所得税率']))};
+});
+function generalPremiumDeduct(p,old){
+ const bounds=old?[25000,50000,100000]:[20000,40000,80000],base=old?[12500,25000,50000]:[10000,20000,40000],money=x=>fmt(x)+'円';
+ if(p<=bounds[0])return {value:p,step:money(p)+'は'+money(bounds[0])+'以下なので、全額を控除：'+money(p)+'。'};
+ if(p<=bounds[1])return {value:p/2+base[0],step:money(p)+'÷2＋'+fmt(base[0])+'＝'+fmt(p/2)+'＋'+fmt(base[0])+'＝'+money(p/2+base[0])+'。'};
+ if(p<=bounds[2])return {value:p/4+base[1],step:money(p)+'÷4＋'+fmt(base[1])+'＝'+fmt(p/4)+'＋'+fmt(base[1])+'＝'+money(p/4+base[1])+'。'};
+ return {value:base[2],step:money(p)+'は'+money(bounds[2])+'超なので、上限'+money(base[2])+'。'};
+}
+add('docLifeDedSame',1,'資料：生命保険料控除（同区分・新旧契約）',()=>{
+ const type=P(['new','new','new','old','mixed','mixed']),oldA=type!=='new',oldB=type==='old';
+ const yearA=oldA?R(2002,2011):R(2012,2022),yearB=oldB?R(2001,2011):R(2012,2024);
+ const p1=R(12,94)*1000,p2=R(8,86)*1000,ent1=generalPremiumDeduct(p1,oldA),ent2=generalPremiumDeduct(p2,oldB),sum=p1+p2,allOld=generalPremiumDeduct(sum,true),allNew=generalPremiumDeduct(sum,false);
+ const steps=['2件とも控除の種類は「一般生命保険料控除」です。契約の本数ではなく、控除の区分と契約日を確認します。','A契約は'+yearA+'年締結の'+(oldA?'旧':'新')+'契約、B契約は'+yearB+'年締結の'+(oldB?'旧':'新')+'契約です。2012年1月1日が境目です。'];
+ let ans;
+ if(type!=='mixed'){
+  const same=oldA?allOld:allNew;ans=same.value;
+  steps.push('同じ区分・同じ新旧区分なので、保険料を先に合算：'+fmt(p1)+'＋'+fmt(p2)+'＝'+fmt(sum)+'円。','合算した金額を'+(oldA?'旧':'新')+'契約の表に当てはめる。'+same.step,'各契約で別々に控除額を計算して足すのではありません。この一般生命保険料控除額は'+fmt(ans)+'円です。');
+ }else{
+  const both=Math.min(40000,ent1.value+ent2.value);ans=Math.max(ent1.value,ent2.value,both);
+  steps.push('旧契約だけの場合：'+ent1.step,'新契約だけの場合：'+ent2.step,'併用する場合は4万円まで：'+fmt(ent1.value)+'＋'+fmt(ent2.value)+'＝'+fmt(ent1.value+ent2.value)+'円 → '+fmt(both)+'円。','旧契約のみ・新契約のみ・併用のうち最大額を選ぶ：'+fmt(ent1.value)+'円／'+fmt(ent2.value)+'円／'+fmt(both)+'円 → '+fmt(ans)+'円。');
+ }
+ const boundsOld=[['25,000円以下','全額'],['25,000円超～50,000円以下','支払額×1/2＋12,500円'],['50,000円超～100,000円以下','支払額×1/4＋25,000円'],['100,000円超','50,000円']];
+ const boundsNew=[['20,000円以下','全額'],['20,000円超～40,000円以下','支払額×1/2＋10,000円'],['40,000円超～80,000円以下','支払額×1/4＋20,000円'],['80,000円超','40,000円']];
+ return q('Aさんの2026年分の所得税における一般生命保険料控除額として、最も大きくなる金額を選んでみましょう。23歳未満の扶養親族はおらず、記載以外の保険契約・契約変更・配当金・割戻金はありません。',ans,'円',steps,[ent1.value+ent2.value,type==='old'?allNew.value:allOld.value,ent1.value,ent2.value,p1+p2],doc('2件の生命保険契約',table([['保険種類','終身保険','定期保険'],['契約日',yearA+'年'+R(1,12)+'月'+R(1,28)+'日',yearB+'年'+R(1,12)+'月'+R(1,28)+'日'],['保険料負担者・被保険者','Aさん','Aさん'],['死亡保険金受取人','配偶者','配偶者'],['控除の区分','一般生命保険料','一般生命保険料'],['年間支払保険料',fmt(p1)+'円',fmt(p2)+'円']],['項目','A契約','B契約']))+doc('旧契約（2011年12月31日以前）',table(boundsOld,['年間支払保険料','控除額']))+doc('新契約（2012年1月1日以後）',table(boundsNew,['年間支払保険料','控除額']))+'<p>※新旧を併用するときのこの区分の上限は40,000円。旧契約のみ・新契約のみと比較します。</p>');
+});
+add('docSurvivorPension',0,'資料：遺族年金・中高齢寡婦加算',()=>{
+ const caseType=P(['widow','widow','widow','child','younger']),wifeAge=caseType==='younger'?R(32,39):R(43,59),husbandAge=caseType==='younger'?R(38,43):R(46,59);
+ const childAge=caseType==='child'?R(7,17):caseType==='younger'?null:R(20,25),joinAge=R(21,22),firstMonths=(joinAge-20)*12;
+ const pensionOnly='遺族厚生年金のみが支給される。',widow='遺族厚生年金が支給され、中高齢寡婦加算が付く。',both='遺族基礎年金と遺族厚生年金が支給される。',lump='死亡一時金と遺族厚生年金が支給される。';
+ const answer=caseType==='child'?both:caseType==='widow'?widow:pensionOnly;
+ const steps=[
+  '夫は死亡時に厚生年金保険の被保険者で、保険料納付などの支給要件を満たしています。生計を維持されていた妻は遺族厚生年金の対象です。',
+  '遺族基礎年金の対象となる子は、18歳に達した年度末まで、または障害等級1・2級に該当する20歳未満の子です。',
+  childAge===null?'妻には子がいないため、遺族基礎年金は支給されません。':caseType==='child'?'子は'+childAge+'歳で対象年齢のため、妻は遺族基礎年金も受給できます。':'子は'+childAge+'歳で障害もないため対象外。妻には遺族基礎年金は支給されません。',
+  caseType==='widow'?'夫の死亡時に妻は'+wifeAge+'歳（40歳以上65歳未満）で、遺族基礎年金の対象となる子がいないため、中高齢寡婦加算が付きます。':caseType==='child'?'妻は遺族基礎年金を受給できるので、現時点では中高齢寡婦加算は付きません。':'妻は'+wifeAge+'歳で死亡時に40歳未満、対象となる子もいないため、中高齢寡婦加算は付きません。',
+  '死亡一時金は第1号被保険者として保険料を納めた期間が原則36か月以上必要です。夫の第1号期間は'+firstMonths+'か月なので対象外です。',
+  'したがって、死亡時点で妻について正しいのは「'+answer+'」です。'
+ ];
+ const options=shuffle([answer,...shuffle([widow,both,lump,pensionOnly].filter(x=>x!==answer)).slice(0,2)]);
+ return {stem:'会社員のAさんが2026年に死亡したと仮定します。次の家族・年金加入の資料から、死亡直後に妻に支給される公的年金等として適切なものを選んでみましょう。夫の保険料納付等の受給要件は満たされ、家族は夫に生計を維持されています。子に障害はなく未婚で、記載以外の子はいません。',ans:answer,unit:'',steps,why:steps.join('\n'),data:doc('死亡時点の家族',table([['本人（夫）',husbandAge+'歳・会社員'],['妻',wifeAge+'歳・専業主婦'],['子',childAge===null?'なし':childAge+'歳（障害なし）']]))+doc('夫の年金加入歴',table([['20歳～'+joinAge+'歳','国民年金第1号（全期間納付）'],[joinAge+'歳～'+husbandAge+'歳（死亡時）','厚生年金保険に継続加入']],['期間','加入区分']))+'<p>※第1号期間はちょうど'+firstMonths+'か月。死亡時までの加入歴に空白期間はありません。</p>',visual:{kind:'pensionTimeline',joinAge,husbandAge},options};
+});
+
 function softenProblem(s){return String(s).replace(/求めよ。/g,'求めてみましょう。').replace(/選べ。/g,'選んでみましょう。').replace(/はいくらか。/g,'はいくらでしょうか？').replace(/はどれか。/g,'はどれでしょうか？').replace(/は？/g,'はどれでしょうか？').replace(/求めなさい。/g,'求めてみましょう。').replace(/最も適切なものを選べ/g,'最も適切なものを選んでみましょう');}
 function generate(t){let r=t.make();return {...r,stem:softenProblem(r.stem),id:t.id,group:t.group,name:t.name};}
 if(typeof module!=='undefined')module.exports={T,GROUPS,QUOTA,generate,fmt,softenProblem};
