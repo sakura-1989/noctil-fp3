@@ -164,7 +164,7 @@ function weightedOrder(arr){
 function take(pool,n,weak=false){let out=[];while(out.length<n){let order=weak?weightedOrder(pool):shuffle(pool);out.push(...order.slice(0,n-out.length))}return out}
 function start(mode,group){if(session&&!confirm('中断中の演習を破棄して新しい20問を開始しますか？'))return;
  let templates;if(mode==='group')templates=take(T.filter(t=>t.group===group),LIMIT);
- else if(mode==='stock')templates=take(T.filter(t=>['per','pbr','yield','payout','docStock','docStockStatements'].includes(t.id)),LIMIT);
+ else if(mode==='stock')templates=take(T.filter(t=>['per','pbr','yield','payout','docStock','docStockStatements','docStockDividend'].includes(t.id)),LIMIT);
  else if(mode==='docs'){templates=shuffle([...take(T.filter(t=>t.id.startsWith('doc')),14),...take(T.filter(t=>t.id.startsWith('family')),6)])}
  else{templates=[];QUOTA.forEach((n,i)=>{let pool=T.filter(t=>t.group===i),must=pool.filter(t=>t.id.startsWith(i===5?'family':'doc')),selected=i===2&&mode==='mixed'?[pool.find(t=>t.id==='docStockStatements')]:take(must,i===5?2:1,mode==='weak');templates.push(...selected,...take(pool.filter(t=>!selected.includes(t)),n-selected.length,mode==='weak'))});templates=shuffle(templates)}
  // Ensure distinct generated questions within a round, even when concept repeats.
