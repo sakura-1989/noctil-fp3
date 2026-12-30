@@ -172,7 +172,7 @@ function start(mode,group){if(session&&!confirm('中断中の演習を破棄し�
  session={mode,group,questions,answers:Array(LIMIT).fill(null),drafts:Array(LIMIT).fill(null),index:0,started:Date.now()};save();resetCalc();setView('practice');
 }
 // Clear calculations only when moving to a different question, not when revealing an answer.
-function goToQuestion(index){if(!session||index===session.index)return;session.index=index;resetCalc();save();renderQuestion()}
+function goToQuestion(index){if(!session||index===session.index)return;session.index=index;resetCalc();save();renderQuestion();window.scrollTo(0,0)}
 function renderQuestion(){if(!session){setView('home');return}let i=session.index,q=session.questions[i],a=session.answers[i],draft=getDraft(i),done=session.answers.filter(a=>a!==null).length,correct=session.answers.filter(a=>a&&a.correct).length;
  $('progressLabel').textContent='第 '+(i+1)+' / '+LIMIT+' 問';$('progressFill').style.width=done/LIMIT*100+'%';$('liveScore').textContent='回答 '+done+'/'+LIMIT+'　正解 '+correct;
  $('questionMap').innerHTML=session.questions.map((_,j)=>{let a=session.answers[j],c=confidenceInfo(a?.confidence);return '<button class="qnum '+(j===i?'now ':'')+(a?(a.correct?'good':'bad'):'')+(c?' confidence-'+c.id:'')+'" data-index="'+j+'" title="'+(a?(a.correct?'正解':'不正解')+(c?'・'+c.label:''):'未回答')+'">'+(j+1)+'</button>'}).join('');
