@@ -289,40 +289,6 @@ add('docSurvivorPension',0,'資料：遺族年金・中高齢寡婦加算',()=>{
  return {stem:'会社員のAさんが2026年に死亡したと仮定します。次の家族・年金加入の資料から、死亡直後に妻に支給される公的年金等として適切なものを選んでみましょう。夫の保険料納付等の受給要件は満たされ、家族は夫に生計を維持されています。子に障害はなく未婚で、記載以外の子はいません。',ans:answer,unit:'',steps,why:steps.join('\n'),data:doc('死亡時点の家族',table([['本人（夫）',husbandAge+'歳・会社員'],['妻',wifeAge+'歳・専業主婦'],['子',childAge===null?'なし':childAge+'歳（障害なし）']]))+doc('夫の年金加入歴',table([['20歳～'+joinAge+'歳','国民年金第1号（全期間納付）'],[joinAge+'歳～'+husbandAge+'歳（死亡時）','厚生年金保険に継続加入']],['期間','加入区分']))+'<p>※第1号期間はちょうど'+firstMonths+'か月。死亡時までの加入歴に空白期間はありません。</p>',visual:{kind:'pensionTimeline',joinAge,husbandAge},options};
 });
 
-// Fictional company data: combine record-date dividends with an annual EPS lookup.
-add('docStockDividend',2,'資料：保有期間の配当金・1株当たり利益（EPS）',()=>{
- const year=2025,sharesPerUnit=100,units=P([1,1,1,2,3]),shares=units*sharesPerUnit;
- const period=P(['both','both','spring','autumn']),buyMonth=period==='autumn'?R(4,6):R(1,2),sellMonth=period==='spring'?R(5,8):R(10,11),buyDay=R(5,20),sellDay=R(5,20);
- const buy=year+'年'+buyMonth+'月'+buyDay+'日',sell=year+'年'+sellMonth+'月'+sellDay+'日';
- const march=R(5,15)*10,sep=P([30,40,50,60,70,80,90,100,110].filter(v=>v!==march)),prevSep=P([20,30,40,50,60,70,80,90].filter(v=>v!==sep)),nextMarch=R(6,17)*10;
- const annual=prevSep+march,priorAnnual=R(5,17)*10,forecastAnnual=sep+nextMarch;
- const prevEPS=R(1800,5400)/10,eps=round(prevEPS+R(100,2200)/10,1),forecastEPS=round(eps+R(80,1200)/10,1),epsFmt=x=>Number(x).toLocaleString('ja-JP',{minimumFractionDigits:1,maximumFractionDigits:1});
- // Distinct financial years and dividend record dates; periods never cross a settlement-date boundary.
- const records=[{label:'2024年9月30日',month:9,year:2024,d:prevSep},{label:'2025年3月31日',month:3,year:2025,d:march},{label:'2025年9月30日',month:9,year:2025,d:sep},{label:'2026年3月31日',month:3,year:2026,d:nextMarch}];
- const held=records.filter(r=>r.year===year&&r.month>=buyMonth&&r.month<sellMonth),perShare=held.reduce((s,r)=>s+r.d,0),dividend=perShare*shares;
- const wrongAmount=[annual*shares,march*shares,sep*shares,(march+sep)*shares,perShare].find(v=>v!==dividend);
- const choice=(d,e)=>'（ア）'+fmt(d)+'円　（イ）'+epsFmt(e)+'円';
- const answer=choice(dividend,eps),steps=[
-  '売買単位は'+sharesPerUnit+'株。'+units+'単元なので保有株数は'+sharesPerUnit+'×'+units+'＝'+fmt(shares)+'株です。',
-  '保有期間は'+buy+'から'+sell+'まで。配当金は、この期間に入っている権利確定日の実績だけを拾います。',
-  ...held.map(r=>'対象：'+r.label+'、1株当たり配当金'+fmt(r.d)+'円。'),
-  '1株当たりの配当金合計：'+held.map(r=>fmt(r.d)).join('＋')+'＝'+fmt(perShare)+'円。',
-  '（ア）受取配当金（税引前）：'+fmt(perShare)+'円×'+fmt(shares)+'株＝'+fmt(dividend)+'円。年間配当金の列は決算期ごとの合計なので、保有期間と一致するとは限りません。',
-  '（イ）業績表の「2025年3月期・実績」の行と「1株当たり利益（EPS）」の列を確認すると、'+epsFmt(eps)+'円です。年間配当金や予想値との取り違えに注意しましょう。'
- ];
- const vol=R(12,26)*1000;
- const data=doc('架空企業・みなと精機（学習用の株式資料）',table([['決算期','3月'],['売買単位',sharesPerUnit+'株'],['発行済株式数','100万株']]))+
- doc('業績・1株指標',table([
- ['2024年3月期（実績）',fmt(vol),epsFmt(prevEPS),fmt(priorAnnual)],
- ['2025年3月期（実績）',fmt(vol+R(1,5)*1000),epsFmt(eps),fmt(annual)],
- ['2026年3月期（予想）',fmt(vol+R(6,10)*1000),epsFmt(forecastEPS),fmt(forecastAnnual)]
- ],['決算期','売上高（百万円）','1株当たり利益（EPS・円）','1株当たり年間配当金（円）']))+
- doc('配当金の内訳',table(records.map((r,i)=>[r.label,i%2===0?'中間':'期末',fmt(r.d),i===3?'予想':'実績']),['権利確定日','区分','1株当たり配当金（円）','実績・予想']))+
- doc('取引の内容',table([['購入',buy+'・'+units+'単元'],['売却',sell+'・全株']]))+
- '<p>※権利確定日に当該株式を保有していれば、その配当を受け取れるものとします。売買の受渡日・税金・手数料は考慮しません。</p>';
- return {stem:'資料を読み、（ア）・（イ）に当てはまる金額の組合せを選んでみましょう。（ア）取引の保有期間中に権利を得る配当金の総額（税引前）。（イ）2025年3月期の実績における1株当たり利益（EPS）。',ans:answer,unit:'',data,steps,why:steps.join('\n'),options:shuffle([answer,choice(wrongAmount,eps),choice(dividend,prevEPS)])};
-});
-
 function softenProblem(s){return String(s).replace(/求めよ。/g,'求めてみましょう。').replace(/選べ。/g,'選んでみましょう。').replace(/はいくらか。/g,'はいくらでしょうか？').replace(/はどれか。/g,'はどれでしょうか？').replace(/は？/g,'はどれでしょうか？').replace(/求めなさい。/g,'求めてみましょう。').replace(/最も適切なものを選べ/g,'最も適切なものを選んでみましょう');}
 function generate(t){let r=t.make();return {...r,stem:softenProblem(r.stem),id:t.id,group:t.group,name:t.name};}
 if(typeof module!=='undefined')module.exports={T,GROUPS,QUOTA,generate,fmt,softenProblem};

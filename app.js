@@ -147,7 +147,7 @@ function trend(records){let list=records.slice(-15);if(!list.length)return '<div
  points.forEach((p,i)=>{svg+='<circle class="point" cx="'+p.x+'" cy="'+p.y+'" r="5"><title>'+esc(new Date(p.r.date).toLocaleString('ja-JP'))+' '+p.v+'%</title></circle>';if(list.length<=7||i%2===0||i===points.length-1)svg+='<text x="'+p.x+'" y="'+(p.y-9)+'" text-anchor="middle">'+p.v+'%</text><text x="'+p.x+'" y="'+(H-14)+'" text-anchor="middle">'+(records.length-list.length+i+1)+'回</text>'});
  return '<div class="chart-wrap">'+svg+'</svg></div>';
 }
-function setView(next){view=next;document.querySelectorAll('.view').forEach(el=>el.hidden=el.id!==next);document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.view===(['results','practice'].includes(next)?'home':next)));if(next==='home')home();if(next==='history')history();if(next==='settings')settings();if(next==='practice')renderQuestion();window.scrollTo(0,0)}
+function setView(next){view=next;document.querySelectorAll('.view').forEach(el=>el.hidden=el.id!==next);document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.view===(['results','practice'].includes(next)?'home':next)));if(next==='home')home();if(next==='history')history();if(next==='settings')settings();if(next==='practice'){renderQuestion();focusCalculator()}window.scrollTo(0,0)}
 function home(){let total=totals(db.attempts),stats=statRows(db.attempts),recent=db.attempts[db.attempts.length-1];
  $('home').innerHTML=examSchedule()+'<div class="home-grid"><section class="panel hero"><h2>'+(db.nickname?esc(db.nickname)+'、':'')+'今日も<br><strong>一緒に解いてみよう。</strong></h2><p class="detail">苦手な実技を20問ずつ。資料の読み取り、家系図、計算を練習しよう。</p><div class="row">'+(session?'<button class="primary" id="resume">中断した演習を再開</button><button class="secondary" id="new">新しい20問</button>':'<button class="primary" id="new">20問の演習を開始　→</button>')+'<button class="secondary" id="weak">苦手優先 20問</button><button class="secondary" id="docs">資料・家系図 20問</button><button class="secondary" id="stock">株価指標 20問</button></div></section><section class="panel"><div class="card-title"><h3>総合成績</h3><button class="secondary small" id="goHistory">詳細 →</button></div><div class="metrics"><div class="metric"><span>累計正答率</span><b>'+(total.n?pct(total.c,total.n)+'%':'—')+'</b></div><div class="metric"><span>演習セット</span><b>'+db.attempts.length+'</b></div><div class="metric"><span>直近の正答率</span><b>'+(recent?recent.score+'%':'—')+'</b></div></div><p class="muted tiny">目標：20問中14問正解（70%）。本番の合格判定とは異なる独自目安。</p><div class="message-head"><b>ノクチルからの一言</b><button class="secondary small" id="reroll">ほかの一言</button></div><div id="homeMsg">'+randomMessage('home')+'</div></section></div><section class="panel lower"><h3>分野別トレーニング</h3><div class="group-list">'+GROUPS.map((g,i)=>'<button class="group-button" data-group="'+i+'"><b>'+g+'</b><span>'+(stats[i].n?stats[i].c+'/'+stats[i].n+'問正解・'+pct(stats[i].c,stats[i].n)+'%':'未演習')+'</span><div class="mini-bar"><i style="width:'+pct(stats[i].c,stats[i].n)+'%"></i></div><span>20問演習 →</span></button>').join('')+'</div></section><section class="panel lower"><h3>正答率の推移</h3>'+trend(db.attempts)+'</section>';
  bindExamSchedule();$('new').onclick=()=>start('mixed');if($('resume'))$('resume').onclick=()=>setView('practice');$('weak').onclick=()=>start('weak');$('docs').onclick=()=>start('docs');$('stock').onclick=()=>start('stock');$('reroll').onclick=()=>$('homeMsg').innerHTML=randomMessage('home');$('goHistory').onclick=()=>setView('history');$('home').querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>start('group',Number(b.dataset.group)));
@@ -164,7 +164,7 @@ function weightedOrder(arr){
 function take(pool,n,weak=false){let out=[];while(out.length<n){let order=weak?weightedOrder(pool):shuffle(pool);out.push(...order.slice(0,n-out.length))}return out}
 function start(mode,group){if(session&&!confirm('中断中の演習を破棄して新しい20問を開始しますか？'))return;
  let templates;if(mode==='group')templates=take(T.filter(t=>t.group===group),LIMIT);
- else if(mode==='stock')templates=take(T.filter(t=>['per','pbr','yield','payout','docStock','docStockStatements','docStockDividend'].includes(t.id)),LIMIT);
+ else if(mode==='stock')templates=take(T.filter(t=>['per','pbr','yield','payout','docStock','docStockStatements'].includes(t.id)),LIMIT);
  else if(mode==='docs'){templates=shuffle([...take(T.filter(t=>t.id.startsWith('doc')),14),...take(T.filter(t=>t.id.startsWith('family')),6)])}
  else{templates=[];QUOTA.forEach((n,i)=>{let pool=T.filter(t=>t.group===i),must=pool.filter(t=>t.id.startsWith(i===5?'family':'doc')),selected=i===2&&mode==='mixed'?[pool.find(t=>t.id==='docStockStatements')]:take(must,i===5?2:1,mode==='weak');templates.push(...selected,...take(pool.filter(t=>!selected.includes(t)),n-selected.length,mode==='weak'))});templates=shuffle(templates)}
  // Ensure distinct generated questions within a round, even when concept repeats.
@@ -172,7 +172,7 @@ function start(mode,group){if(session&&!confirm('中断中の演習を破棄し�
  session={mode,group,questions,answers:Array(LIMIT).fill(null),drafts:Array(LIMIT).fill(null),index:0,started:Date.now()};save();resetCalc();setView('practice');
 }
 // Clear calculations only when moving to a different question, not when revealing an answer.
-function goToQuestion(index){if(!session||index===session.index)return;session.index=index;resetCalc();save();renderQuestion();window.scrollTo(0,0)}
+function goToQuestion(index){if(!session||index===session.index)return;session.index=index;resetCalc();save();renderQuestion();focusCalculator();window.scrollTo(0,0)}
 function renderQuestion(){if(!session){setView('home');return}let i=session.index,q=session.questions[i],a=session.answers[i],draft=getDraft(i),done=session.answers.filter(a=>a!==null).length,correct=session.answers.filter(a=>a&&a.correct).length;
  $('progressLabel').textContent='第 '+(i+1)+' / '+LIMIT+' 問';$('progressFill').style.width=done/LIMIT*100+'%';$('liveScore').textContent='回答 '+done+'/'+LIMIT+'　正解 '+correct;
  $('questionMap').innerHTML=session.questions.map((_,j)=>{let a=session.answers[j],c=confidenceInfo(a?.confidence);return '<button class="qnum '+(j===i?'now ':'')+(a?(a.correct?'good':'bad'):'')+(c?' confidence-'+c.id:'')+'" data-index="'+j+'" title="'+(a?(a.correct?'正解':'不正解')+(c?'・'+c.label:''):'未回答')+'">'+(j+1)+'</button>'}).join('');
@@ -208,6 +208,8 @@ $('calcKeys').innerHTML=keys.map(k=>'<button class="calc-key '+(k==='='?'equals'
 function commaEntry(value){return String(value).replace(/^(-?)(\d+)(?=\.|$)/,(_,neg,digits)=>neg+digits.replace(/\B(?=(\d{3})+(?!\d))/g,','))}
 function updateCalc(){let display=$('calcDisplay'),shown=calc.error?'エラー':commaEntry(calc.entry);display.textContent=shown;display.dataset.length=shown.length>16?'long':shown.length>12?'medium':'normal';$('calcExpression').textContent=calc.stored===null||!calc.op?'':commaEntry(calc.stored)+' '+calc.op}
 function resetCalc(){calc={entry:'0',stored:null,op:null,fresh:false,error:false};updateCalc()}
+// After entering or changing a problem, keyboard input is ready without clicking.
+function focusCalculator(){if(view==='practice'&&!$('calcBody').hidden)$('calc').focus({preventScroll:true})}
 function calculate(a,b,o){return o==='+'?a+b:o==='−'?a-b:o==='×'?a*b:a/b}
 function setEntry(n){if(!Number.isFinite(n)){calc.error=true;calc.entry='0'}else calc.entry=String(Number(n.toPrecision(12)))}
 function press(k){if(k==='AC'){resetCalc();return}if(calc.error){resetCalc();if(k==='='||['÷','×','−','+'].includes(k))return}
@@ -220,5 +222,23 @@ $('calcKeys').querySelectorAll('button').forEach(b=>b.onclick=()=>press(b.datase
 $('calc').addEventListener('click',e=>{if(!e.target.closest('button'))$('calc').focus()});
 $('calc').addEventListener('keydown',e=>{let m={'*':'×','/':'÷','-':'−','+':'+','Enter':'=','=':'=','Backspace':'BS','Delete':'AC','Escape':null},k=m[e.key]??e.key;if(e.key==='Escape'){document.activeElement.blur();return}if(keys.includes(k)){e.preventDefault();press(k)}});
 $('calcToggle').onclick=()=>{let hidden=$('calcBody').hidden=!$('calcBody').hidden;$('calcToggle').textContent=hidden?'開く':'折りたたむ';$('calcToggle').setAttribute('aria-expanded',String(!hidden))};document.querySelectorAll('[data-size]').forEach(b=>b.onclick=()=>{$('calc').dataset.size=b.dataset.size;document.querySelectorAll('[data-size]').forEach(c=>c.classList.toggle('selected',b===c))});
+// Remove retired question families from unfinished exercises without changing answered questions or old scores.
+function replaceRetiredQuestions(){
+ if(!session||!Array.isArray(session.questions)||!Array.isArray(session.answers))return;
+ const pool=T.filter(t=>t.id==='docStock'||t.id==='docStockStatements');
+ if(!pool.length)return;
+ const signature=q=>q.stem+q.data+JSON.stringify(q.visual||null)+String(q.ans);
+ const seen=new Set(session.questions.filter(q=>q&&q.id!=='docStockDividend').map(signature));
+ let changed=false;
+ session.questions.forEach((q,i)=>{
+  if(q?.id!=='docStockDividend'||session.answers[i]!=null)return;
+  let next;for(let attempt=0;attempt<40;attempt++){next=generate(P(pool));if(!seen.has(signature(next)))break}
+  seen.add(signature(next));session.questions[i]=next;
+  if(Array.isArray(session.drafts))session.drafts[i]=null;
+  changed=true;
+ });
+ if(changed)save();
+}
+replaceRetiredQuestions();
 setView('home');resetCalc();setInterval(refreshExamCounts,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshExamCounts()});
 if('serviceWorker' in navigator && /^https?:$/.test(location.protocol))navigator.serviceWorker.register('./sw.js').catch(console.warn);
